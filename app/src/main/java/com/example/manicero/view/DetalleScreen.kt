@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +50,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.manicero.model.Producto
 import com.example.manicero.viewmodel.DetalleViewModel
 
+private val FondoCremaDetalle = Color(0xFFFAF6F0)
+private val KraftOscuroDetalle = Color(0xFF6F4E37)
+private val VerdeOlivaDetalle = Color(0xFF7B8B3D)
+private val EtiquetaCafeDetalle = Color(0xFF3B2B23)
+
 @Composable
 fun DetalleScreen(
     usuarioId: Int,
@@ -65,6 +71,7 @@ fun DetalleScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(FondoCremaDetalle)
             .verticalScroll(rememberScrollState())
     ) {
         if (actual == null) {
@@ -75,26 +82,26 @@ fun DetalleScreen(
                 modifier = Modifier.fillMaxWidth().height(240.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator()
+                CircularProgressIndicator(color = KraftOscuroDetalle)
             }
         } else {
             val (fondoInicio, fondoFin, iconoEmoji) = estiloDetalleProducto(actual)
 
-            // Cabecera ilustrada del producto con botón volver flotante
+            // Cabecera ilustrada estilo bowl
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(210.dp)
+                    .height(220.dp)
                     .background(Brush.linearGradient(listOf(fondoInicio, fondoFin)))
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.15f),
+                        color = Color.White.copy(alpha = 0.14f),
                         radius = size.minDimension * 0.5f,
                         center = Offset(size.width * 0.88f, size.height * 0.2f)
                     )
                     drawCircle(
-                        color = Color.White.copy(alpha = 0.10f),
+                        color = Color.Black.copy(alpha = 0.08f),
                         radius = size.minDimension * 0.4f,
                         center = Offset(size.width * 0.12f, size.height * 0.85f)
                     )
@@ -102,38 +109,39 @@ fun DetalleScreen(
 
                 Surface(
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.9f),
+                    color = FondoCremaDetalle,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .padding(16.dp)
-                        .size(40.dp)
+                        .size(40.dp),
+                    shadowElevation = 2.dp
                 ) {
                     IconButton(onClick = alVolver) {
                         Icon(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Volver",
-                            tint = Color.Black
+                            tint = EtiquetaCafeDetalle
                         )
                     }
                 }
 
                 Surface(
                     shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.94f),
+                    color = FondoCremaDetalle,
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .size(96.dp),
-                    shadowElevation = 4.dp
+                        .size(100.dp),
+                    shadowElevation = 6.dp
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(text = iconoEmoji, fontSize = 46.sp)
+                        Text(text = iconoEmoji, fontSize = 48.sp)
                     }
                 }
 
                 if (actual.codigoQr.isNotBlank()) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = Color.Black.copy(alpha = 0.45f),
+                        color = EtiquetaCafeDetalle,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(14.dp)
@@ -142,13 +150,14 @@ fun DetalleScreen(
                             text = "QR: ${actual.codigoQr}",
                             color = Color.White,
                             style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }
             }
 
-            // Contenido principal del detalle
+            // Contenido principal sobre fondo crema
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -156,23 +165,26 @@ fun DetalleScreen(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.secondaryContainer
+                        color = VerdeOlivaDetalle
                     ) {
                         Text(
-                            text = actual.categoria,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            text = actual.categoria.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
                     if (actual.presentacion.isNotBlank()) {
                         Surface(
                             shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant
+                            color = EtiquetaCafeDetalle
                         ) {
                             Text(
-                                text = actual.presentacion,
-                                style = MaterialTheme.typography.labelMedium,
+                                text = actual.presentacion.uppercase(),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -184,7 +196,8 @@ fun DetalleScreen(
                 Text(
                     text = actual.nombre,
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold
+                    fontWeight = FontWeight.Black,
+                    color = EtiquetaCafeDetalle
                 )
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -197,39 +210,33 @@ fun DetalleScreen(
                     Text(
                         text = precioChileno(actual.precio),
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.Black,
+                        color = KraftOscuroDetalle
                     )
                     Text(
                         text = if (actual.stock > 0) "Disponible: ${actual.stock} un." else "Agotado",
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (actual.stock > 0) {
-                            MaterialTheme.colorScheme.tertiary
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        }
+                        fontWeight = FontWeight.Bold,
+                        color = if (actual.stock > 0) VerdeOlivaDetalle else MaterialTheme.colorScheme.error
                     )
                 }
 
                 if (actual.descripcion.isNotBlank()) {
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     Text(
                         text = actual.descripcion,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = EtiquetaCafeDetalle.copy(alpha = 0.8f)
                     )
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Tarjeta de selección de cantidad y subtotal
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
-                    )
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Row(
                         modifier = Modifier
@@ -249,7 +256,8 @@ fun DetalleScreen(
                                 Text(
                                     text = valor.toString(),
                                     style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Black,
+                                    color = EtiquetaCafeDetalle
                                 )
                             }
                             FilledTonalIconButton(
@@ -264,13 +272,13 @@ fun DetalleScreen(
                             Text(
                                 text = "Subtotal",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = Color.Gray
                             )
                             Text(
                                 text = precioChileno(actual.precio * cantidad),
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary
+                                fontWeight = FontWeight.Black,
+                                color = KraftOscuroDetalle
                             )
                         }
                     }
@@ -282,6 +290,10 @@ fun DetalleScreen(
                     onClick = { viewModel.agregar(usuarioId) },
                     enabled = actual.stock > 0,
                     shape = RoundedCornerShape(14.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = VerdeOlivaDetalle,
+                        contentColor = Color.White
+                    ),
                     modifier = Modifier.fillMaxWidth().height(50.dp)
                 ) {
                     Icon(Icons.Default.ShoppingCart, contentDescription = null)
@@ -294,12 +306,8 @@ fun DetalleScreen(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = aviso?.texto.orEmpty(),
-                            fontWeight = FontWeight.Medium,
-                            color = if (aviso?.exito == true) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.error
-                            }
+                            fontWeight = FontWeight.Bold,
+                            color = if (aviso?.exito == true) VerdeOlivaDetalle else MaterialTheme.colorScheme.error
                         )
                         if (aviso?.exito == true) {
                             Spacer(modifier = Modifier.height(8.dp))
@@ -308,7 +316,7 @@ fun DetalleScreen(
                                 shape = RoundedCornerShape(14.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Ir al carrito")
+                                Text("Ir al carrito", color = KraftOscuroDetalle, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -321,18 +329,21 @@ fun DetalleScreen(
 private fun estiloDetalleProducto(producto: Producto): Triple<Color, Color, String> {
     val nombre = producto.nombre.lowercase()
     return when {
+        "granola" in nombre -> Triple(Color(0xFF90A955), Color(0xFF4F772D), "🥣")
+        "quinoa" in nombre || "mix" in nombre -> Triple(Color(0xFF8C6244), Color(0xFF5E3A24), "🥗")
         "almendra" in nombre -> Triple(Color(0xFFD7A86E), Color(0xFFA66E38), "🌰")
         "nuez" in nombre || "nueces" in nombre -> Triple(Color(0xFFC68B59), Color(0xFF865439), "🥜")
-        "mix" in nombre -> Triple(Color(0xFFE09F3E), Color(0xFF9E2A2B), "🥗")
         "chía" in nombre || "chia" in nombre || "semilla" in nombre ->
             Triple(Color(0xFF6B9080), Color(0xFF3A5A40), "🌱")
-        "pasa" in nombre -> Triple(Color(0xFF9B5DE5), Color(0xFF5A189A), "🍇")
+        "pasa" in nombre -> Triple(Color(0xFF8D6B94), Color(0xFF533A71), "🍇")
         "cranberr" in nombre || "arándano" in nombre ->
-            Triple(Color(0xFFD90429), Color(0xFF8D0801), "🍒")
+            Triple(Color(0xFFBC4749), Color(0xFF78290F), "🍒")
+        producto.categoria.equals("Combos", ignoreCase = true) ->
+            Triple(Color(0xFF7B8B3D), Color(0xFF4F5D2F), "🎁")
         producto.categoria.equals("Semillas", ignoreCase = true) ->
             Triple(Color(0xFF588157), Color(0xFF344E41), "🌻")
         producto.categoria.equals("Deshidratados", ignoreCase = true) ->
-            Triple(Color(0xFFF77F00), Color(0xFFD62828), "🥭")
-        else -> Triple(Color(0xFFBC6C25), Color(0xFF606C38), "🥜")
+            Triple(Color(0xFFD97724), Color(0xFF9C4A1A), "🥭")
+        else -> Triple(Color(0xFFBC6C25), Color(0xFF6F4E37), "🥜")
     }
 }

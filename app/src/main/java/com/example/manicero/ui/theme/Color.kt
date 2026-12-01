@@ -2,12 +2,12 @@ package com.example.manicero.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Tonos claros (Modo Oscuro) - Miel y Almendra suave
-val Purple80 = Color(0xFFE6B87D)
-val PurpleGrey80 = Color(0xFFD5C4B0)
-val Pink80 = Color(0xFFA8C69F)
+// Tonos suaves para modo oscuro
+val Purple80 = Color(0xFFD7A86E)
+val PurpleGrey80 = Color(0xFFC5B8A5)
+val Pink80 = Color(0xFFA3B18A)
 
-// Tonos principales (Modo Claro) - Tostado cálido, Tierra y Oliva
-val Purple40 = Color(0xFF8C4A19)
-val PurpleGrey40 = Color(0xFF6B5B4B)
-val Pink40 = Color(0xFF4A6B45)
+// Paleta principal Manicero (Kraft Oscuro, Café Tierra y Verde Oliva Promo)
+val Purple40 = Color(0xFF6F4E37)
+val PurpleGrey40 = Color(0xFF3B2B23)
+val Pink40 = Color(0xFF7B8B3D)
