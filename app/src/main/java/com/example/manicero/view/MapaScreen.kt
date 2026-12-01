@@ -17,17 +17,26 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,9 +65,12 @@ import com.example.manicero.viewmodel.UbicacionUsuario
 import java.io.File
 import java.util.Locale
 import org.osmdroid.config.Configuration
+import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 
 private fun configurarMapa(contexto: Context) {
@@ -99,7 +111,7 @@ private fun pedirUbicacion(contexto: Context, alObtener: (Location?) -> Unit) {
             null,
             ContextCompat.getMainExecutor(contexto)
         ) { alObtener(it) }
-    } catch (e: SecurityException) {
+    } catch (_: SecurityException) {
         alObtener(null)
     }
 }
@@ -108,13 +120,26 @@ private fun repintar(
     mapa: MapView,
     tiendas: List<Tienda>,
     ubicacion: UbicacionUsuario?,
-    alTocar: (Tienda) -> Unit
+    alTocar: (Tienda) -> Unit,
+    alTocarFondo: () -> Unit
 ) {
     mapa.overlays.clear()
+
+    val receptorEventos = object : MapEventsReceiver {
+        override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+            alTocarFondo()
+            return true
+        }
+        override fun longPressHelper(p: GeoPoint?): Boolean = false
+    }
+    mapa.overlays.add(MapEventsOverlay(receptorEventos))
+
     tiendas.forEach { tienda ->
         val marcador = Marker(mapa)
         marcador.position = GeoPoint(tienda.latitud, tienda.longitud)
         marcador.title = tienda.nombre
+        marcador.snippet = tienda.direccion
+        marcador.icon = ContextCompat.getDrawable(mapa.context, android.R.drawable.ic_dialog_map)
         marcador.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
         marcador.setOnMarkerClickListener { _, _ ->
             alTocar(tienda)
@@ -122,6 +147,7 @@ private fun repintar(
         }
         mapa.overlays.add(marcador)
     }
+
     if (ubicacion != null) {
         val propio = Marker(mapa)
         propio.position = GeoPoint(ubicacion.latitud, ubicacion.longitud)
@@ -145,7 +171,10 @@ fun MapaScreen(viewModel: MapaViewModel = viewModel()) {
         MapView(contexto).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
-            controller.setZoom(12.0)
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.SHOW_AND_FADEOUT)
+            minZoomLevel = 4.0
+            maxZoomLevel = 19.0
+            controller.setZoom(13.0)
             controller.setCenter(GeoPoint(-33.4489, -70.6693))
         }
     }
@@ -164,13 +193,14 @@ fun MapaScreen(viewModel: MapaViewModel = viewModel()) {
     }
 
     LaunchedEffect(seleccionada) {
-        seleccionada?.let { mapa.controller.animateTo(GeoPoint(it.latitud, it.longitud)) }
+        seleccionada?.let {
+            mapa.controller.animateTo(GeoPoint(it.latitud, it.longitud), 15.5, 600L)
+        }
     }
 
     LaunchedEffect(ubicacion) {
         ubicacion?.let {
-            mapa.controller.setZoom(14.0)
-            mapa.controller.animateTo(GeoPoint(it.latitud, it.longitud))
+            mapa.controller.animateTo(GeoPoint(it.latitud, it.longitud), 14.5, 600L)
         }
     }
 
@@ -199,25 +229,58 @@ fun MapaScreen(viewModel: MapaViewModel = viewModel()) {
             modifier = Modifier.fillMaxSize(),
             factory = { mapa },
             update = { vista ->
-                repintar(vista, viewModel.tiendas, ubicacion) { viewModel.seleccionar(it) }
+                repintar(
+                    mapa = vista,
+                    tiendas = viewModel.tiendas,
+                    ubicacion = ubicacion,
+                    alTocar = { viewModel.seleccionar(it) },
+                    alTocarFondo = { viewModel.seleccionar(null) }
+                )
             }
         )
-        AnimatedVisibility(
-            visible = aviso != null,
-            modifier = Modifier.align(Alignment.TopCenter).padding(16.dp)
-        ) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
+
+        Column(modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = aviso.orEmpty(),
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(12.dp)
-                )
+                items(viewModel.tiendas) { tienda ->
+                    FilterChip(
+                        selected = seleccionada?.id == tienda.id,
+                        onClick = { viewModel.seleccionar(tienda) },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Place,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        },
+                        label = { Text(tienda.nombre) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f)
+                        )
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = aviso != null,
+                modifier = Modifier.padding(horizontal = 16.dp)
+            ) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                ) {
+                    Text(
+                        text = aviso.orEmpty(),
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(12.dp)
+                    )
+                }
             }
         }
+
         FloatingActionButton(
             onClick = {
                 if (tienePermisoUbicacion(contexto)) {
@@ -231,42 +294,60 @@ fun MapaScreen(viewModel: MapaViewModel = viewModel()) {
                     )
                 }
             },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(bottom = if (seleccionada != null) 210.dp else 16.dp, end = 16.dp)
         ) {
             Icon(Icons.Default.LocationOn, contentDescription = "Mi ubicación")
         }
+
         AnimatedVisibility(
             visible = seleccionada != null,
             modifier = Modifier.align(Alignment.BottomCenter),
             enter = slideInVertically { it } + fadeIn()
         ) {
             seleccionada?.let { tienda ->
-                Card(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+                ) {
                     Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = tienda.tipo.uppercase(),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold
+                        )
                         Text(
                             text = tienda.nombre,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(text = tienda.direccion, style = MaterialTheme.typography.bodyMedium)
                         Text(
-                            text = tienda.tipo,
-                            color = MaterialTheme.colorScheme.primary,
-                            style = MaterialTheme.typography.labelLarge
+                            text = "Horario: ${tienda.horario}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Text(text = tienda.direccion)
-                        Text(text = tienda.horario)
                         viewModel.distanciaKm(tienda)?.let { distancia ->
+                            Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = String.format(
                                     Locale.forLanguageTag("es-CL"),
-                                    "A %.1f km de ti",
+                                    "A %.1f km de tu ubicación",
                                     distancia
-                                )
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.secondary,
+                                fontWeight = FontWeight.SemiBold
                             )
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
+                                modifier = Modifier.weight(1f),
                                 onClick = {
                                     val destino = Uri.parse(
                                         "geo:${tienda.latitud},${tienda.longitud}" +
@@ -275,11 +356,13 @@ fun MapaScreen(viewModel: MapaViewModel = viewModel()) {
                                     )
                                     try {
                                         contexto.startActivity(Intent(Intent.ACTION_VIEW, destino))
-                                    } catch (e: ActivityNotFoundException) {
+                                    } catch (_: ActivityNotFoundException) {
                                         viewModel.avisar("No hay una aplicación de mapas instalada")
                                     }
                                 }
                             ) {
+                                Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text("Cómo llegar")
                             }
                             OutlinedButton(onClick = { viewModel.seleccionar(null) }) {
